@@ -129,11 +129,11 @@ function LogoItem({ name, iconKey }: { name: string; iconKey: string }) {
   const icon = ICONS[iconKey] || ICONS.typescript;
 
   return (
-    <div className="flex items-center gap-3 px-5 py-2.5 mx-2.5 flex-shrink-0 group rounded-xl border border-white/[0.06] bg-[#0c0d0f]/90 hover:bg-[#16181d] hover:border-white/20 transition-all duration-300">
-      <div className="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-400 group-hover:text-white group-hover:bg-white/[0.08] group-hover:border-white/20 transition-all duration-300">
+    <div className="glass-card-sheen flex items-center gap-3 px-5 py-2.5 mx-2.5 flex-shrink-0 group rounded-xl border border-white/[0.07] bg-[#0c0d0f]/90 hover:bg-[#14161b] hover:border-white/25 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-10px_rgba(255,255,255,0.12)] transition-all duration-300">
+      <div className="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-400 group-hover:text-white group-hover:bg-white/[0.1] group-hover:border-white/25 group-hover:shadow-[0_0_12px_rgba(255,255,255,0.2)] transition-all duration-300">
         {icon}
       </div>
-      <span className="text-xs font-medium text-zinc-400 tracking-wider whitespace-nowrap group-hover:text-zinc-100 transition-colors duration-300">
+      <span className="text-xs font-medium text-zinc-400 tracking-wider whitespace-nowrap group-hover:text-white transition-colors duration-300">
         {name}
       </span>
     </div>
@@ -179,9 +179,12 @@ function MarqueeRow({
 export default function LogoCarousel() {
   return (
     <section className="relative bg-[#000000] py-14 border-t border-b border-white/[0.06] overflow-hidden">
-      {/* Subtle monochrome ambient light */}
+      {/* Subtle monochrome ambient light + traveling beam */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+      <div className="absolute top-0 left-0 w-48 h-[1px] bg-gradient-to-r from-transparent via-white/70 to-transparent beam-travel pointer-events-none" />
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[700px] h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+      <div className="absolute bottom-0 left-0 w-48 h-[1px] bg-gradient-to-r from-transparent via-white/50 to-transparent beam-travel pointer-events-none" style={{ animationDelay: "2.5s" }} />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.025)_0%,transparent_65%)] pointer-events-none" />
 
       {/* Row 1: Languages */}
       <div className="mb-3">

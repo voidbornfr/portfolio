@@ -12,6 +12,8 @@ import React, { createContext, useContext, useRef, useCallback } from "react";
 interface MusicContextValue {
   /** Called by BackgroundMusic to hand off its audio ref */
   registerBgAudio: (audio: HTMLAudioElement) => void;
+  /** Explicitly start unmuted BG playback on user gesture (e.g. Begin button) */
+  startBgMusic: () => void;
   /** Pause BG music (called when AI starts playing a song) */
   pauseBgMusic: () => void;
   /** Resume BG music (called when AI song finishes / is paused) */
@@ -20,6 +22,7 @@ interface MusicContextValue {
 
 const MusicContext = createContext<MusicContextValue>({
   registerBgAudio: () => {},
+  startBgMusic: () => {},
   pauseBgMusic: () => {},
   resumeBgMusic: () => {},
 });
@@ -31,6 +34,14 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
   const registerBgAudio = useCallback((audio: HTMLAudioElement) => {
     bgAudioRef.current = audio;
+  }, []);
+
+  const startBgMusic = useCallback(() => {
+    const audio = bgAudioRef.current;
+    if (!audio) return;
+    audio.muted = false;
+    audio.volume = 0.55;
+    audio.play().catch(() => {});
   }, []);
 
   const pauseBgMusic = useCallback(() => {
@@ -50,7 +61,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <MusicContext.Provider value={{ registerBgAudio, pauseBgMusic, resumeBgMusic }}>
+    <MusicContext.Provider value={{ registerBgAudio, startBgMusic, pauseBgMusic, resumeBgMusic }}>
       {children}
     </MusicContext.Provider>
   );

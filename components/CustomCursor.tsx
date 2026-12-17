@@ -230,7 +230,7 @@ export default function CustomCursor() {
       {/* Main Sword Cursor */}
       <div
         ref={cursorRef}
-        className="pointer-events-none fixed top-0 left-0 z-[9999] will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-[100003] will-change-transform"
         style={{ width: 60, height: 60 }}
       >
         <div
@@ -251,7 +251,7 @@ export default function CustomCursor() {
       {/* Blade Glow Motion Trail */}
       <div
         ref={trailRef}
-        className="pointer-events-none fixed top-0 left-0 z-[9998] will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-[100002] will-change-transform"
         style={{
           width: 14,
           height: 14,
@@ -268,7 +268,7 @@ export default function CustomCursor() {
       {waves.map((w) => (
         <div
           key={w.id}
-          className="pointer-events-none fixed top-0 left-0 z-[9996] rounded-full border border-sky-300/80 shadow-[0_0_20px_rgba(56,189,248,0.6)]"
+          className="pointer-events-none fixed top-0 left-0 z-[100000] rounded-full border border-sky-300/80 shadow-[0_0_20px_rgba(56,189,248,0.6)]"
           style={{
             transform: `translate3d(${w.x - w.size / 2}px, ${w.y - w.size / 2}px, 0)`,
             width: w.size,
@@ -282,7 +282,7 @@ export default function CustomCursor() {
       {slashes.map((s) => (
         <div
           key={s.id}
-          className="pointer-events-none fixed top-0 left-0 z-[9996] origin-center"
+          className="pointer-events-none fixed top-0 left-0 z-[100000] origin-center"
           style={{
             transform: `translate3d(${s.x - 30}px, ${s.y - 4}px, 0) rotate(${s.angle}deg)`,
             width: 60,
@@ -299,7 +299,7 @@ export default function CustomCursor() {
       {particles.map((p) => (
         <div
           key={p.id}
-          className="pointer-events-none fixed top-0 left-0 z-[9997] will-change-transform"
+          className="pointer-events-none fixed top-0 left-0 z-[100001] will-change-transform"
           style={{
             transform: `translate3d(${p.x - p.size / 2}px, ${p.y - p.size / 2}px, 0) rotate(${p.rotation}deg)`,
             opacity: p.opacity,

@@ -1,29 +1,60 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useMusicContext } from "@/components/MusicContext";
 
 const TOTAL_FRAMES = 300;
 const DURATION_SECS = 6.0;
 
 export default function SplashScreen() {
   const [visible, setVisible] = useState(true);
-  // 'idle' | 'fading' | 'revealing' | 'done'
-  const [phase, setPhase] = useState<"idle" | "fading" | "revealing" | "done">("idle");
+  // 'gate' | 'idle' | 'fading' | 'revealing' | 'done'
+  const [phase, setPhase] = useState<"gate" | "idle" | "fading" | "revealing" | "done">("gate");
+  const [gateExiting, setGateExiting] = useState(false);
   const [ready, setReady] = useState(false);
   const [hudFrame, setHudFrame] = useState(1);
   const [progressPct, setProgressPct] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const isFinishedRef = useRef(false);
+  const { startBgMusic } = useMusicContext();
 
-  // Lock body scroll while splash is active
+  // Lock body scroll while gate or splash is active
   useEffect(() => {
-    const isActive = visible && phase === "idle";
+    const isActive = visible && (phase === "gate" || phase === "idle");
     document.body.style.overflow = isActive ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
   }, [visible, phase]);
+
+  const handleBegin = useCallback(() => {
+    if (gateExiting || phase !== "gate") return;
+    // Start background music immediately inside user gesture
+    startBgMusic();
+    setGateExiting(true);
+
+    setTimeout(() => {
+      setPhase("idle");
+      if (videoRef.current) {
+        videoRef.current.currentTime = 0;
+        videoRef.current.play().catch(() => {});
+      }
+    }, 380);
+  }, [gateExiting, phase, startBgMusic]);
+
+  // Allow Enter / Space to trigger Begin while on the gate
+  useEffect(() => {
+    if (phase !== "gate") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleBegin();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [phase, handleBegin]);
 
   const finish = useCallback(() => {
     if (isFinishedRef.current) return;
@@ -47,20 +78,21 @@ export default function SplashScreen() {
     }, 300);
   }, []);
 
-  // Safety fallback so user is never stuck
+  // Safety fallback once splash video begins
   useEffect(() => {
+    if (phase !== "idle") return;
     const safetyTimer = setTimeout(() => {
       if (!isFinishedRef.current) {
         finish();
       }
-    }, 7000);
+    }, 7500);
     return () => clearTimeout(safetyTimer);
-  }, [finish]);
+  }, [phase, finish]);
 
   // Handle video ready / playback events
   const handleLoadedData = () => {
     setReady(true);
-    if (videoRef.current) {
+    if (phase === "idle" && videoRef.current) {
       videoRef.current.play().catch(() => {
         // Autoplay policy fallback
       });
@@ -105,10 +137,9 @@ export default function SplashScreen() {
               : "none",
         }}
       >
-        {/* Hardware-Accelerated Video Layer (60fps GPU decoded) */}
+        {/* Hardware-Accelerated Video Layer (60fps GPU decoded, starts on Begin) */}
         <video
           ref={videoRef}
-          autoPlay
           muted
           playsInline
           preload="auto"
@@ -118,19 +149,70 @@ export default function SplashScreen() {
           onEnded={finish}
           className="absolute inset-0 w-full h-full object-cover"
           style={{
-            opacity: phase === "fading" ? 0 : 1,
-            transition: phase === "fading" ? "opacity 0.25s ease-in" : "none",
+            opacity: phase === "gate" ? 0 : phase === "fading" ? 0 : 1,
+            transition: phase === "fading" ? "opacity 0.25s ease-in" : "opacity 0.45s ease-out",
           }}
         >
           <source src="/splash_video.mp4" type="video/mp4" />
           <source src="/splash_video.webm" type="video/webm" />
         </video>
 
+        {/* Minimal Animated "Begin" Entry Gate */}
+        {phase === "gate" && (
+          <div
+            className={`absolute inset-0 z-40 flex flex-col items-center justify-center bg-black px-6 transition-all duration-500 ease-out ${
+              gateExiting ? "opacity-0 scale-105" : "opacity-100 scale-100"
+            }`}
+          >
+            {/* Soft focal radial aura */}
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.06)_0%,rgba(255,255,255,0.015)_28%,transparent_60%)] pointer-events-none" />
+            {/* Whisper-quiet horizontal horizon line */}
+            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent pointer-events-none" />
+
+            {/* Concentric breathing rings + Logo */}
+            <div className="relative flex items-center justify-center mb-10 hero-reveal" style={{ animationDelay: "60ms" }}>
+              <div className="absolute w-36 h-36 rounded-full border border-white/[0.06] radar-ping" />
+              <div className="absolute w-24 h-24 rounded-full border border-white/[0.12]" />
+              <img
+                src="/logo.png"
+                alt="VOID"
+                className="relative w-14 h-14 object-contain drop-shadow-[0_0_24px_rgba(255,255,255,0.35)] float-slow"
+              />
+            </div>
+
+            <p
+              className="text-[10px] font-mono uppercase tracking-[0.45em] text-zinc-500 mb-9 hero-reveal"
+              style={{ animationDelay: "150ms" }}
+            >
+              Void // System 01
+            </p>
+
+            {/* Minimal Tactile Begin Button */}
+            <button
+              type="button"
+              onClick={handleBegin}
+              className="group relative inline-flex items-center gap-5 px-10 py-3.5 rounded-full border border-white/25 bg-black/80 hover:bg-white/[0.08] hover:border-white/60 text-xs font-mono uppercase tracking-[0.38em] text-white transition-all duration-500 cursor-pointer glass-card-sheen shadow-[0_0_45px_-12px_rgba(255,255,255,0.28)] hover:shadow-[0_0_60px_-8px_rgba(255,255,255,0.45)] active:scale-95 hero-reveal"
+              style={{ animationDelay: "240ms" }}
+            >
+              <span className="w-4 h-px bg-white/40 group-hover:w-8 group-hover:bg-white transition-all duration-300" />
+              <span>Begin</span>
+              <span className="w-4 h-px bg-white/40 group-hover:w-8 group-hover:bg-white transition-all duration-300" />
+            </button>
+
+            <p
+              className="mt-7 text-[9px] font-mono uppercase tracking-[0.32em] text-zinc-600 hero-reveal"
+              style={{ animationDelay: "340ms" }}
+            >
+              Press Enter or Click to Enter
+            </p>
+          </div>
+        )}
+
         {/* Cinematic Vignette */}
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.75)_100%)] z-10" />
 
         {/* Buffering Indicator */}
-        {!ready && (
+        {!ready && phase !== "gate" && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-black">
             <div className="relative w-10 h-10">
               <div className="absolute inset-0 rounded-full border border-white/10 animate-ping" />
@@ -143,7 +225,7 @@ export default function SplashScreen() {
         )}
 
         {/* ── CAMERA HUD OVERLAY ── */}
-        {ready && (
+        {ready && phase !== "gate" && (
           <div className="absolute inset-0 z-20 pointer-events-none font-mono">
             {/* 4 Corner Viewfinder Brackets */}
             <div className="absolute top-5 left-5 w-8 h-8 border-t border-l border-white/50 sm:top-8 sm:left-8 sm:w-12 sm:h-12" />

@@ -17,7 +17,7 @@ import * as THREE from "three";
    ──────────────────────────────────────────────────────────────────────────── */
 
 const MAP_W = 1000;
-const MAP_H = 2800;
+const MAP_H = 3800;
 
 const BUTTERFLY_URL = "/models/stained_glass_butterfly.glb";
 /** rotation that aligns the model's head with its travel direction */
@@ -28,27 +28,33 @@ const PROXIMITY_RADIUS = 115; // px — cursor "reaches" a treasure
 
 type Side = "left" | "right" | "top" | "bottom";
 
-/** Marker coordinates in map space (viewBox 1000×2800). */
+/** Marker coordinates in map space (viewBox 1000×3800). */
 const MARKERS: Record<string, { x: number; y: number; side: Side }> = {
-  voidverse: { x: 330, y: 340, side: "left" },
-  "voidanime-desktop": { x: 670, y: 580, side: "right" },
-  voidloop: { x: 350, y: 830, side: "left" },
-  voidcrafts: { x: 650, y: 1060, side: "right" },
-  "void-files": { x: 320, y: 1310, side: "left" },
-  voiddrops: { x: 660, y: 1540, side: "right" },
-  "voidx-web": { x: 360, y: 1790, side: "left" },
-  "voidverse-api": { x: 640, y: 2020, side: "right" },
-  github: { x: 340, y: 2270, side: "left" },
-  youtube: { x: 500, y: 2560, side: "right" },
+  voidverse: { x: 330, y: 310, side: "left" },
+  yumie: { x: 670, y: 550, side: "right" },
+  "voidanime-desktop": { x: 340, y: 790, side: "left" },
+  voidloop: { x: 660, y: 1030, side: "right" },
+  "mugen-code": { x: 330, y: 1270, side: "left" },
+  voidcrafts: { x: 670, y: 1510, side: "right" },
+  bimzi: { x: 340, y: 1750, side: "left" },
+  "bimzi-cloth": { x: 660, y: 1990, side: "right" },
+  "void-files": { x: 330, y: 2230, side: "left" },
+  voiddrops: { x: 670, y: 2470, side: "right" },
+  "voidx-web": { x: 350, y: 2710, side: "left" },
+  "voidverse-api": { x: 650, y: 2950, side: "right" },
+  github: { x: 340, y: 3200, side: "left" },
+  youtube: { x: 500, y: 3520, side: "right" },
 };
 
 const START = { x: 500, y: 110 };
 
-/** The expedition route: origin at the top → every treasure → finale. */
-const ROUTE: { x: number; y: number }[] = [
-  START,
-  ...PROJECTS.map((p) => ({ x: MARKERS[p.id].x, y: MARKERS[p.id].y })),
-];
+/** Deterministic subtle coordinate stars across the chart. */
+const CHART_STARS = Array.from({ length: 28 }, (_, i) => ({
+  x: ((i * 197 + 83) % 900) + 50,
+  y: ((i * 313 + 127) % 3560) + 120,
+  r: i % 4 === 0 ? 1.6 : 1.0,
+  delay: `${(i % 7) * 0.65}s`,
+}));
 
 /** Catmull-Rom → cubic bezier, so the trail meanders like a hand-drawn map. */
 function smoothPath(pts: { x: number; y: number }[]): string {
@@ -69,7 +75,16 @@ function smoothPath(pts: { x: number; y: number }[]): string {
   return d;
 }
 
-const ROUTE_D = smoothPath(ROUTE);
+function getRouteD(list: ProjectItem[]): string {
+  const pts = [
+    START,
+    ...list
+      .map((p) => MARKERS[p.id])
+      .filter((m): m is { x: number; y: number; side: Side } => Boolean(m))
+      .map((m) => ({ x: m.x, y: m.y })),
+  ];
+  return smoothPath(pts);
+}
 
 /** Anchor style for labels / cards around a marker. */
 function anchor(side: Side, gap: number): React.CSSProperties {
@@ -615,6 +630,49 @@ function ButterflyOverlay({
   );
 }
 
+/* ─── Empty-state animated wireframe preview (when screenshots folder is empty) ─ */
+function EmptyPreviewCard({ project, large = false }: { project: ProjectItem; large?: boolean }) {
+  const host = (() => {
+    try {
+      return new URL(project.link).hostname.replace(/^www\./, "");
+    } catch {
+      return project.link;
+    }
+  })();
+
+  return (
+    <div className="relative w-full h-full bg-[#070709] overflow-hidden flex flex-col items-center justify-center select-none">
+      {/* subtle architectural grid */}
+      <div
+        className="absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+          backgroundSize: large ? "36px 36px" : "20px 20px",
+        }}
+      />
+      {/* traveling scanline */}
+      <div className="absolute inset-x-0 h-10 bg-gradient-to-b from-transparent via-white/[0.08] to-transparent scanline-drift pointer-events-none" />
+      <div className="relative z-10 flex flex-col items-center text-center px-4">
+        <span
+          className={`font-mono uppercase tracking-[0.3em] text-white/85 ${
+            large ? "text-xl md:text-2xl mb-2" : "text-xs mb-1"
+          }`}
+        >
+          {project.title}
+        </span>
+        <span
+          className={`font-mono tracking-[0.2em] text-zinc-500 ${
+            large ? "text-xs" : "text-[9px]"
+          }`}
+        >
+          {host}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Gallery lightbox ─────────────────────────────────────────────────────── */
 function Lightbox({
   project,
@@ -628,8 +686,12 @@ function Lightbox({
   const [idx, setIdx] = useState(startIndex);
   const total = project.images.length;
 
-  const prev = () => setIdx((i) => (i - 1 + total) % total);
-  const next = () => setIdx((i) => (i + 1) % total);
+  const prev = () => {
+    if (total > 1) setIdx((i) => (i - 1 + total) % total);
+  };
+  const next = () => {
+    if (total > 1) setIdx((i) => (i + 1) % total);
+  };
 
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
@@ -688,8 +750,12 @@ function Lightbox({
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
           </button>
         )}
-        <div className="relative w-full h-full max-h-[70vh]">
-          <Image src={encodeURI(project.images[idx])} alt={project.title} fill unoptimized className="object-contain drop-shadow-2xl" />
+        <div className="relative w-full h-full max-h-[70vh] rounded-xl overflow-hidden border border-white/10">
+          {total > 0 ? (
+            <Image src={encodeURI(project.images[idx % total])} alt={project.title} fill unoptimized className="object-contain drop-shadow-2xl" />
+          ) : (
+            <EmptyPreviewCard project={project} large />
+          )}
         </div>
         {total > 1 && (
           <button
@@ -704,21 +770,25 @@ function Lightbox({
 
       <div className="flex-shrink-0 px-6 pb-5 pt-3 border-t border-white/10" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-zinc-400 line-clamp-1 font-light">{project.tagline}</p>
-          <span className="text-[10px] font-mono text-zinc-500 ml-4 flex-shrink-0">{idx + 1} / {total}</span>
+          <p className="text-xs text-zinc-400 line-clamp-1 font-light">{project.description || project.tagline}</p>
+          {total > 0 && (
+            <span className="text-[10px] font-mono text-zinc-500 ml-4 flex-shrink-0">{idx + 1} / {total}</span>
+          )}
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-          {project.images.map((img, i) => (
-            <button
-              key={i}
-              onClick={() => setIdx(i)}
-              aria-label={`Image ${i + 1}`}
-              className={`relative flex-shrink-0 h-12 w-[72px] rounded-lg overflow-hidden border transition-all duration-200 ${i === idx ? "border-white ring-2 ring-white/40 scale-105" : "border-white/10 opacity-40 hover:opacity-80"}`}
-            >
-              <Image src={encodeURI(img)} alt="" fill unoptimized className="object-cover" />
-            </button>
-          ))}
-        </div>
+        {total > 0 && (
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+            {project.images.map((img, i) => (
+              <button
+                key={i}
+                onClick={() => setIdx(i)}
+                aria-label={`Image ${i + 1}`}
+                className={`relative flex-shrink-0 h-12 w-[72px] rounded-lg overflow-hidden border transition-all duration-200 ${i === idx ? "border-white ring-2 ring-white/40 scale-105" : "border-white/10 opacity-40 hover:opacity-80"}`}
+              >
+                <Image src={encodeURI(img)} alt="" fill unoptimized className="object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -853,12 +923,12 @@ function Marker({
 
         {/* proximity card — cursor reached this point */}
         <span
-          className={`absolute z-30 transition-all duration-300 ${
-            showCompact ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"
+          className={`absolute z-30 transition-all duration-300 ease-out ${
+            showCompact ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-1 pointer-events-none"
           }`}
           style={{ ...cardStyle, width: compactW }}
         >
-          <span className="block rounded-2xl border border-white/15 bg-black/85 backdrop-blur-xl p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.95)]">
+          <span className="glass-card-sheen block rounded-2xl border border-white/20 bg-black/88 backdrop-blur-xl p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.95)]">
             <span className="flex items-center justify-between gap-2 mb-1.5">
               <span className="font-mono text-[9px] tracking-[0.2em] text-white">
                 {String(index + 1).padStart(2, "0")}
@@ -876,7 +946,7 @@ function Marker({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="text-white hover:text-cyan-300 font-semibold transition-colors flex items-center gap-0.5 cursor-pointer"
+                className="text-white hover:text-zinc-300 font-semibold transition-colors flex items-center gap-0.5 cursor-pointer"
               >
                 Open ↗
               </a>
@@ -886,39 +956,52 @@ function Marker({
 
         {/* expanded preview window — opens on hover */}
         <span
-          className={`absolute z-40 transition-all duration-300 ${
-            showExpanded ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"
+          className={`absolute z-40 transition-all duration-300 ease-out ${
+            showExpanded ? "opacity-100 scale-100 translate-y-0 pointer-events-auto" : "opacity-0 scale-95 translate-y-1 pointer-events-none"
           }`}
           style={{ ...expandedStyle, width: expandedW }}
         >
-          <span className="block rounded-2xl border border-white/20 bg-black/90 backdrop-blur-xl overflow-hidden shadow-[0_28px_80px_-18px_rgba(0,0,0,0.95)]">
-            {/* slideshow */}
+          <span className="glass-card-sheen block rounded-2xl border border-white/25 bg-black/92 backdrop-blur-2xl overflow-hidden shadow-[0_28px_80px_-18px_rgba(0,0,0,0.95),0_0_40px_-15px_rgba(255,255,255,0.12)]">
+            {/* slideshow or wireframe fallback */}
             <span
-              className="relative block h-[124px] w-full overflow-hidden bg-[#0a0a0b] cursor-pointer group/img"
+              className="relative block h-[128px] w-full overflow-hidden bg-[#0a0a0b] cursor-pointer group/img"
               onClick={(e) => {
                 e.stopPropagation();
                 onOpen();
               }}
-              title="Click to view full gallery"
+              title={total > 0 ? "Click to view full gallery" : "Click to inspect project"}
             >
-              <Image
-                key={slide}
-                src={encodeURI(project.images[slide % total])}
-                alt={project.title}
-                fill
-                unoptimized
-                className="object-cover object-top animate-fade-up transition-transform duration-500 group-hover/img:scale-105"
-              />
+              {total > 0 ? (
+                <Image
+                  key={slide}
+                  src={encodeURI(project.images[slide % total])}
+                  alt={project.title}
+                  fill
+                  unoptimized
+                  className="object-cover object-top animate-fade-up transition-transform duration-700 group-hover/img:scale-105"
+                />
+              ) : (
+                <EmptyPreviewCard project={project} />
+              )}
               <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30" />
               <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 border border-white/15 font-mono text-[9px] tracking-widest text-zinc-300">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/70 border border-white/15 font-mono text-[9px] tracking-widest text-zinc-400 tabular-nums">
-                {String((slide % total) + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-              </span>
+              {total > 0 && (
+                <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/70 border border-white/15 font-mono text-[9px] tracking-widest text-zinc-400 tabular-nums">
+                  {String((slide % total) + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                </span>
+              )}
               <span className="absolute bottom-2 left-3 right-3 text-[9px] font-mono uppercase tracking-[0.18em] text-zinc-400 truncate">
                 {project.badge}
               </span>
+              {total > 1 && showExpanded && (
+                <span
+                  key={`prog-${slide}`}
+                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/75 origin-left"
+                  style={{ animation: "slide-progress 2.6s linear forwards" }}
+                />
+              )}
             </span>
 
             {/* body */}
@@ -969,8 +1052,8 @@ function Marker({
                   }}
                   className="text-zinc-500 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  <span>Gallery</span>
-                  <span className="text-[8px] opacity-60">({total})</span>
+                  <span>{total > 0 ? "Gallery" : "Details"}</span>
+                  {total > 0 && <span className="text-[8px] opacity-60">({total})</span>}
                 </button>
                 <a
                   href={project.link}
@@ -994,7 +1077,7 @@ function Marker({
 }
 
 /* ─── The map ──────────────────────────────────────────────────────────────── */
-export default function ProjectMap() {
+export default function ProjectMap({ projects = PROJECTS }: { projects?: ProjectItem[] }) {
   const sectionRef = useRef<HTMLElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -1019,7 +1102,11 @@ export default function ProjectMap() {
   // isMobile: true when the map container is narrower than 640px
   const isMobile = mapW < 640;
 
-  const markerList = useMemo(() => PROJECTS.map((p) => ({ p, m: MARKERS[p.id] })), []);
+  const routeD = useMemo(() => getRouteD(projects), [projects]);
+  const markerList = useMemo(
+    () => projects.filter((p) => Boolean(MARKERS[p.id])).map((p) => ({ p, m: MARKERS[p.id] })),
+    [projects]
+  );
 
   /* section visibility (mount canvas + entrance animations) */
   useEffect(() => {
@@ -1072,7 +1159,7 @@ export default function ProjectMap() {
   useEffect(() => {
     const build = () => {
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", ROUTE_D);
+      path.setAttribute("d", routeD);
       const total = path.getTotalLength();
       const pts: Pt[] = [];
       for (let i = 0; i <= SAMPLE_COUNT; i++) {
@@ -1104,7 +1191,7 @@ export default function ProjectMap() {
     build();
     window.addEventListener("resize", build);
     return () => window.removeEventListener("resize", build);
-  }, []);
+  }, [routeD]);
 
   /* reveal + proximity loop — strictly sequential from start to end */
   useEffect(() => {
@@ -1296,7 +1383,7 @@ export default function ProjectMap() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md mb-5">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               <span className="text-[10px] tracking-[0.25em] uppercase text-zinc-300 font-mono">
-                VOID ATLAS · {PROJECTS.length} TREASURES MARKED
+                VOID ATLAS · {projects.length} TREASURES MARKED
               </span>
             </div>
             <h2 className="text-3xl md:text-5xl lg:text-[56px] font-normal tracking-tight text-white leading-tight">
@@ -1351,9 +1438,17 @@ export default function ProjectMap() {
             <span className="text-zinc-300 text-xs leading-none">◇</span> Origin · Start here
           </span>
           <div className="ml-auto flex items-center gap-4">
-            <span className="text-zinc-400 font-mono text-[9px] tracking-widest hidden sm:inline">
-              EXPEDITION: {lit.size} / {PROJECTS.length} DISCOVERED
-            </span>
+            <div className="hidden sm:flex items-center gap-3">
+              <span className="text-zinc-400 font-mono text-[9px] tracking-widest">
+                EXPEDITION: {lit.size} / {projects.length} DISCOVERED
+              </span>
+              <span className="w-20 h-1 rounded-full bg-white/10 overflow-hidden">
+                <span
+                  className="block h-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all duration-500 ease-out"
+                  style={{ width: `${projects.length > 0 ? (lit.size / projects.length) * 100 : 0}%` }}
+                />
+              </span>
+            </div>
             {lit.size > 0 && (
               <button
                 type="button"
@@ -1378,7 +1473,7 @@ export default function ProjectMap() {
         <div className="w-full pb-2">
           <div
             ref={mapRef}
-            className="map-noselect relative mx-auto w-full max-w-[1000px] aspect-[1/2] sm:aspect-[5/14] rounded-[20px] md:rounded-[28px] border border-white/[0.08] bg-[#050506] overflow-hidden shadow-[0_0_120px_rgba(255,255,255,0.025)]"
+            className="map-noselect relative mx-auto w-full max-w-[1000px] aspect-[1/2.8] sm:aspect-[5/19] rounded-[20px] md:rounded-[28px] border border-white/[0.08] bg-[#050506] overflow-hidden shadow-[0_0_120px_rgba(255,255,255,0.025)]"
           >
             {/* dark vignette */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(255,255,255,0.03),transparent_65%)] pointer-events-none" />
@@ -1417,7 +1512,7 @@ export default function ProjectMap() {
 
               {/* cross-grid ticks */}
               <g stroke="white" strokeOpacity="0.06" strokeWidth="1">
-                {[400, 800, 1200, 1600, 2000, 2400].map((y) => (
+                {[400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 3600].map((y) => (
                   <line key={y} x1="40" y1={y} x2={MAP_W - 40} y2={y} strokeDasharray="3 14" />
                 ))}
                 {[250, 500, 750].map((x) => (
@@ -1425,29 +1520,32 @@ export default function ProjectMap() {
                 ))}
               </g>
 
+              {/* faint twinkling coordinate stars */}
+              <g fill="white">
+                {CHART_STARS.map((star, idx) => (
+                  <circle
+                    key={idx}
+                    cx={star.x}
+                    cy={star.y}
+                    r={star.r}
+                    className="map-twinkle"
+                    style={{ animationDelay: star.delay }}
+                  />
+                ))}
+              </g>
+
               {/* subtle latitude coordinates */}
               <g fill="white" fillOpacity="0.14" fontSize="9" fontFamily="monospace">
-                {[
-                  { y: 340, t: "01 // VOIDVERSE" },
-                  { y: 580, t: "02 // VOIDANIME" },
-                  { y: 830, t: "03 // VOIDLOOP" },
-                  { y: 1060, t: "04 // VOIDCRAFTS" },
-                  { y: 1310, t: "05 // VOID-FILES" },
-                  { y: 1540, t: "06 // VOIDDROPS" },
-                  { y: 1790, t: "07 // VOIDX" },
-                  { y: 2020, t: "08 // VOIDPLAYER" },
-                  { y: 2270, t: "09 // GITHUB" },
-                  { y: 2560, t: "10 // YOUTUBE" },
-                ].map(({ y, t }) => (
-                  <text key={y} x="44" y={y + 3}>
-                    {t}
+                {markerList.map(({ p, m }, idx) => (
+                  <text key={p.id} x="44" y={m.y + 3}>
+                    {String(idx + 1).padStart(2, "0")} // {p.title.toUpperCase()}
                   </text>
                 ))}
               </g>
 
               {/* faint uncharted track (the whole route, barely visible) */}
               <path
-                d={ROUTE_D}
+                d={routeD}
                 stroke="white"
                 strokeOpacity="0.07"
                 strokeWidth="2"
@@ -1482,6 +1580,15 @@ export default function ProjectMap() {
 
               {/* origin anchor mark */}
               <g>
+                <circle
+                  cx={START.x}
+                  cy={START.y}
+                  r="22"
+                  stroke="white"
+                  strokeOpacity="0.25"
+                  className="radar-ping"
+                  style={{ transformOrigin: `${START.x}px ${START.y}px` }}
+                />
                 <circle cx={START.x} cy={START.y} r="18" stroke="white" strokeOpacity="0.3" strokeDasharray="3 7" />
                 <path
                   d={`M ${START.x} ${START.y - 14} L ${START.x + 9} ${START.y} L ${START.x} ${START.y + 14} L ${START.x - 9} ${START.y} Z`}
@@ -1537,14 +1644,14 @@ export default function ProjectMap() {
               : "Guide the butterfly from Void Origin along the path · Click Open on any card to launch its website"}
           </p>
           <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-zinc-400 font-semibold">
-            {lit.size} of {PROJECTS.length} treasures charted
+            {lit.size} of {projects.length} treasures charted
           </p>
         </div>
       </div>
 
       {/* Mobile bottom sheet — shown when a marker is tapped */}
       {isMobile && touchedId && (() => {
-        const touchedProject = PROJECTS.find((p) => p.id === touchedId);
+        const touchedProject = projects.find((p) => p.id === touchedId);
         if (!touchedProject) return null;
         return (
           <div

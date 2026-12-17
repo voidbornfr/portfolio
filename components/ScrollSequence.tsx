@@ -8,6 +8,8 @@ export default function ScrollSequence() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
+  const railBarRef = useRef<HTMLDivElement>(null);
+  const frameReadoutRef = useRef<HTMLSpanElement>(null);
   const imagesRef = useRef<(HTMLImageElement | null)[]>(new Array(FRAME_COUNT).fill(null));
   const currentFrameRef = useRef(0);
   const [initialReady, setInitialReady] = useState(false);
@@ -178,6 +180,17 @@ export default function ScrollSequence() {
           const exitProgress = Math.max(0, Math.min(1, (rawProgress - 0.88) / 0.12));
           exitEl.style.opacity = (exitProgress * 0.95).toString();
         }
+
+        // --- Live HUD progress rail ---
+        if (railBarRef.current) {
+          railBarRef.current.style.transform = `scaleY(${rawProgress})`;
+        }
+        if (frameReadoutRef.current) {
+          const displayFrm = String(frameIdx + 1).padStart(3, "0");
+          if (frameReadoutRef.current.textContent !== displayFrm) {
+            frameReadoutRef.current.textContent = displayFrm;
+          }
+        }
       }
 
       // Only re-schedule if still visible
@@ -213,6 +226,26 @@ export default function ScrollSequence() {
           id="sequence-exit-overlay"
           className="absolute inset-0 pointer-events-none z-25 bg-gradient-to-b from-transparent via-black/50 to-black opacity-0 will-change-opacity transition-opacity duration-150"
         />
+
+        {/* Live scroll sequence HUD rail */}
+        <div className="hidden sm:flex flex-col items-center gap-3 absolute right-5 md:right-8 top-1/2 -translate-y-1/2 z-20 pointer-events-none select-none">
+          <span
+            ref={frameReadoutRef}
+            className="text-[9px] font-mono tracking-[0.25em] text-zinc-400 tabular-nums"
+          >
+            001
+          </span>
+          <div className="relative w-[1.5px] h-28 bg-white/15 overflow-hidden rounded-full">
+            <div
+              ref={railBarRef}
+              className="w-full h-full origin-top bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+              style={{ transform: "scaleY(0)" }}
+            />
+          </div>
+          <span className="text-[8px] font-mono tracking-[0.25em] text-zinc-600">
+            300
+          </span>
+        </div>
 
         {/* Editorial text overlay */}
         <div
