@@ -17,7 +17,7 @@ import * as THREE from "three";
    ──────────────────────────────────────────────────────────────────────────── */
 
 const MAP_W = 1000;
-const MAP_H = 3800;
+const MAP_H = 4040;
 
 const BUTTERFLY_URL = "/models/stained_glass_butterfly.glb";
 /** rotation that aligns the model's head with its travel direction */
@@ -28,7 +28,7 @@ const PROXIMITY_RADIUS = 115; // px — cursor "reaches" a treasure
 
 type Side = "left" | "right" | "top" | "bottom";
 
-/** Marker coordinates in map space (viewBox 1000×3800). */
+/** Marker coordinates in map space (viewBox 1000×4040). */
 const MARKERS: Record<string, { x: number; y: number; side: Side }> = {
   voidverse: { x: 330, y: 310, side: "left" },
   yumie: { x: 670, y: 550, side: "right" },
@@ -38,12 +38,13 @@ const MARKERS: Record<string, { x: number; y: number; side: Side }> = {
   voidcrafts: { x: 670, y: 1510, side: "right" },
   bimzi: { x: 340, y: 1750, side: "left" },
   "bimzi-cloth": { x: 660, y: 1990, side: "right" },
-  "void-files": { x: 330, y: 2230, side: "left" },
-  voiddrops: { x: 670, y: 2470, side: "right" },
-  "voidx-web": { x: 350, y: 2710, side: "left" },
-  "voidverse-api": { x: 650, y: 2950, side: "right" },
-  github: { x: 340, y: 3200, side: "left" },
-  youtube: { x: 500, y: 3520, side: "right" },
+  birthday: { x: 340, y: 2230, side: "left" },
+  "void-files": { x: 660, y: 2470, side: "right" },
+  voiddrops: { x: 340, y: 2710, side: "left" },
+  "voidx-web": { x: 650, y: 2950, side: "right" },
+  "voidverse-api": { x: 350, y: 3190, side: "left" },
+  github: { x: 650, y: 3440, side: "right" },
+  youtube: { x: 500, y: 3760, side: "right" },
 };
 
 const START = { x: 500, y: 110 };
@@ -51,7 +52,7 @@ const START = { x: 500, y: 110 };
 /** Deterministic subtle coordinate stars across the chart. */
 const CHART_STARS = Array.from({ length: 28 }, (_, i) => ({
   x: ((i * 197 + 83) % 900) + 50,
-  y: ((i * 313 + 127) % 3560) + 120,
+  y: ((i * 313 + 127) % 3800) + 120,
   r: i % 4 === 0 ? 1.6 : 1.0,
   delay: `${(i % 7) * 0.65}s`,
 }));
@@ -1473,7 +1474,7 @@ export default function ProjectMap({ projects = PROJECTS }: { projects?: Project
         <div className="w-full pb-2">
           <div
             ref={mapRef}
-            className="map-noselect relative mx-auto w-full max-w-[1000px] aspect-[1/2.8] sm:aspect-[5/19] rounded-[20px] md:rounded-[28px] border border-white/[0.08] bg-[#050506] overflow-hidden shadow-[0_0_120px_rgba(255,255,255,0.025)]"
+            className="map-noselect relative mx-auto w-full max-w-[1000px] aspect-[1/3] sm:aspect-[5/20.2] rounded-[20px] md:rounded-[28px] border border-white/[0.08] bg-[#050506] overflow-hidden shadow-[0_0_120px_rgba(255,255,255,0.025)]"
           >
             {/* dark vignette */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(255,255,255,0.03),transparent_65%)] pointer-events-none" />
@@ -1512,7 +1513,7 @@ export default function ProjectMap({ projects = PROJECTS }: { projects?: Project
 
               {/* cross-grid ticks */}
               <g stroke="white" strokeOpacity="0.06" strokeWidth="1">
-                {[400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 3600].map((y) => (
+                {[400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 3600, 3900].map((y) => (
                   <line key={y} x1="40" y1={y} x2={MAP_W - 40} y2={y} strokeDasharray="3 14" />
                 ))}
                 {[250, 500, 750].map((x) => (

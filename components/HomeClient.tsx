@@ -15,6 +15,7 @@ const ECOSYSTEM_LINKS = [
   { name: "Mugen Code", href: "https://mugen-code-rho.vercel.app/" },
   { name: "Bimzi", href: "https://bimzi.vercel.app" },
   { name: "Bimzi Cloth", href: "https://bimzi.live" },
+  { name: "JimJam", href: "https://jimjam-birthday.vercel.app/" },
   { name: "Voidcrafts", href: "https://voidcrafts.space" },
   { name: "Void-Files", href: "https://github.com/voidbornfr/void-files" },
   { name: "VoidDrops", href: "https://github.com/voidbornfr" },
